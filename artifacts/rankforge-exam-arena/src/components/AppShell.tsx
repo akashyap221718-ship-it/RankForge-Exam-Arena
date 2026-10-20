@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { BookOpenCheck, ChevronRight, Code2, Flame, GraduationCap, LayoutDashboard, Menu, Settings2, Shield, Swords, Trophy, X } from 'lucide-react';
+import { BookOpenCheck, ChevronRight, Code2, Flame, GraduationCap, LayoutDashboard, Menu, MessageSquare, Settings2, Shield, Swords, Trophy, X } from 'lucide-react';
 import { getHealthCheckQueryKey, useHealthCheck } from '@workspace/api-client-react';
 import { useClerk, useUser } from '@clerk/react';
 
@@ -11,6 +11,7 @@ const navItems = [
   { href: '/coding', label: 'Coding arena', icon: Code2 },
   { href: '/contests', label: 'Contests', icon: Swords },
   { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+  { href: '/posts', label: 'Community Posts', icon: MessageSquare },
 ];
 
 function AccountPanel({ mobile = false }: { mobile?: boolean }) {

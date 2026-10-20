@@ -6,5 +6,8 @@
   "scripts": {
     "build": "pnpm --filter @workspace/api-server run build && pnpm --filter @workspace/rankforge-exam-arena run build",
     "start": "pnpm --filter @workspace/api-server run start"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
   }
 }

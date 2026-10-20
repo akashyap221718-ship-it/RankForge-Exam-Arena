@@ -15,6 +15,7 @@ import SolvePage from '@/pages/solve';
 import ContestsPage from '@/pages/contests';
 import LeaderboardPage from '@/pages/leaderboard';
 import SettingsPage from '@/pages/settings';
+import PostsPage from '@/pages/posts';
 import CodingPage from '@/pages/coding';
 import EngineeringPage from '@/pages/engineering';
 import CodingProblemPage from '@/pages/coding-problem';
@@ -171,6 +172,9 @@ function Router() {
         </Route>
         <Route path="/coding/:slug">
           <ProtectedRoute><CodingProblemPage /></ProtectedRoute>
+        </Route>
+        <Route path="/posts">
+          <ProtectedRoute><PostsPage /></ProtectedRoute>
         </Route>
         <Route path="/settings">
           <ProtectedRoute><SettingsPage /></ProtectedRoute>

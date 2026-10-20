@@ -4,6 +4,7 @@ import examArenaRouter from "./exam-arena";
 import profileRouter from "./profile";
 import platformRouter from "./platform";
 import postsRouter from "./posts";
+import attachmentsRouter from "./attachments";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(examArenaRouter);
 router.use(profileRouter);
 router.use(platformRouter);
 router.use(postsRouter);
+router.use(attachmentsRouter);
 
 export default router;
