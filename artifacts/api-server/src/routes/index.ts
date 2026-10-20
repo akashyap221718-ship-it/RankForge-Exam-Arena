@@ -3,6 +3,7 @@ import healthRouter from "./health";
 import examArenaRouter from "./exam-arena";
 import profileRouter from "./profile";
 import platformRouter from "./platform";
+import postsRouter from "./posts";
 
 const router: IRouter = Router();
 
@@ -10,5 +11,6 @@ router.use(healthRouter);
 router.use(examArenaRouter);
 router.use(profileRouter);
 router.use(platformRouter);
+router.use(postsRouter);
 
 export default router;

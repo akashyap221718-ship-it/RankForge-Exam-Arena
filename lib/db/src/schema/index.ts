@@ -20,3 +20,4 @@
 export * from "./learner";
 export * from "./platform";
 export * from "./question-bank";
+export * from "./posts";
