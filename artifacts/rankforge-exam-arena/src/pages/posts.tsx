@@ -9,18 +9,32 @@ import {
   MessageCircle,
   Flag,
   X,
+  Paperclip,
+  FileText,
+  Download,
 } from 'lucide-react';
 import { AppShell, PageHeader } from '@/components/AppShell';
 
 type Post = {
   id: number;
   userId: string;
+  authorName?: string | null;
+  authorUsername?: string | null;
   content: string;
   createdAt: string;
   updatedAt?: string;
   likeCount?: number;
   likedByMe?: boolean;
   commentCount?: number;
+};
+
+type PostAttachment = {
+  id: number;
+  postId: number;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
 };
 
 type Comment = {
@@ -45,6 +59,10 @@ export default function PostsPage() {
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [content, setContent] = useState('');
+  const [attachments, setAttachments] = useState<Record<number, PostAttachment[]>>({});
+  const [selectedFiles, setSelectedFiles] = useState<Record<number, File | null>>({});
+  const [uploadingPosts, setUploadingPosts] = useState<number[]>([]);
+  const [loadingAttachments, setLoadingAttachments] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -100,6 +118,103 @@ export default function PostsPage() {
   useEffect(() => {
     void loadPosts();
   }, []);
+
+  async function loadAttachments(postId: number) {
+    setLoadingAttachments((current) =>
+      current.includes(postId) ? current : [...current, postId],
+    );
+    try {
+      const result = await requestJson(`/api/posts/${postId}/attachments`);
+      setAttachments((current) => ({
+        ...current,
+        [postId]: result as PostAttachment[],
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load attachments.');
+    } finally {
+      setLoadingAttachments((current) => current.filter((id) => id !== postId));
+    }
+  }
+
+  async function uploadAttachment(postId: number) {
+    const file = selectedFiles[postId];
+    if (!file || uploadingPosts.includes(postId)) return;
+
+    const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+    const isPdf = file.type === 'application/pdf';
+    if (!isImage && !isPdf) {
+      setError('Only JPEG, PNG, WebP images and PDF files are allowed.');
+      return;
+    }
+    if (file.size > (isImage ? 5 : 10) * 1024 * 1024) {
+      setError(isImage ? 'Images cannot exceed 5 MB.' : 'PDF files cannot exceed 10 MB.');
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setUploadingPosts((current) => [...current, postId]);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await requestJson(`/api/posts/${postId}/attachments`, {
+        method: 'POST',
+        body: formData,
+      });
+      setSelectedFiles((current) => ({ ...current, [postId]: null }));
+      const input = document.getElementById(`attachment-file-${postId}`) as HTMLInputElement | null;
+      if (input) input.value = '';
+      await loadAttachments(postId);
+      setNotice('Attachment uploaded successfully.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not upload attachment.');
+    } finally {
+      setUploadingPosts((current) => current.filter((id) => id !== postId));
+    }
+  }
+
+  async function downloadAttachment(attachment: PostAttachment) {
+    setError('');
+    try {
+      const response = await fetch(`/api/attachments/${attachment.id}/download`);
+      if (!response.ok) {
+        let message = 'Could not download attachment.';
+        try {
+          const body = await response.json();
+          if (typeof body.error === 'string') message = body.error;
+        } catch {}
+        throw new Error(response.status === 401 ? 'Please sign in again.' : message);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.originalName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not download attachment.');
+    }
+  }
+
+  async function deleteAttachment(attachment: PostAttachment) {
+    if (!window.confirm(`Delete attachment "${attachment.originalName}"?`)) return;
+    setError('');
+    try {
+      await requestJson(`/api/attachments/${attachment.id}`, { method: 'DELETE' });
+      setAttachments((current) => ({
+        ...current,
+        [attachment.postId]: (current[attachment.postId] ?? []).filter(
+          (item) => item.id !== attachment.id,
+        ),
+      }));
+      setNotice('Attachment deleted.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete attachment.');
+    }
+  }
 
   async function createPost() {
     if (!content.trim() || sending) return;
@@ -373,15 +488,34 @@ export default function PostsPage() {
               <article key={post.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      {post.userId === userId ? 'You' : 'RankForge member'}
-                      {' · '}
+                    <p className="text-sm font-semibold">
+                      {post.userId === userId
+                        ? 'You'
+                        : (post.authorName?.trim() || post.authorUsername?.trim() || 'RankForge learner')}
+                    </p>
+                    {post.authorUsername?.trim() && post.userId !== userId && (
+                      <p className="text-xs text-muted-foreground">
+                        @{post.authorUsername.trim()}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
                       {new Date(post.createdAt).toLocaleString()}
                     </p>
                     <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{post.content}</p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
+                    {post.userId !== userId && (
+                      <a
+                        href={`/messages?userId=${encodeURIComponent(post.userId)}&name=${encodeURIComponent(post.authorName || '')}&username=${encodeURIComponent(post.authorUsername || '')}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-2 text-xs font-semibold hover:bg-muted"
+                        aria-label={`Message ${post.authorName || post.authorUsername || 'post author'}`}
+                        title="Message post author"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>Message</span>
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -407,6 +541,92 @@ export default function PostsPage() {
                       </button>
                     )}
                   </div>
+                </div>
+
+                <div className="mt-4 rounded-xl border border-border p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      htmlFor={`attachment-file-${post.id}`}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted"
+                    >
+                      <Paperclip className="h-4 w-4" />
+                      Choose image/PDF
+                    </label>
+                    <input
+                      id={`attachment-file-${post.id}`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      className="sr-only"
+                      onChange={(event) =>
+                        setSelectedFiles((current) => ({
+                          ...current,
+                          [post.id]: event.target.files?.[0] ?? null,
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      disabled={!selectedFiles[post.id] || uploadingPosts.includes(post.id)}
+                      onClick={() => void uploadAttachment(post.id)}
+                      className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                    >
+                      {uploadingPosts.includes(post.id) ? 'Uploading...' : 'Upload'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void loadAttachments(post.id)}
+                      className="rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted"
+                    >
+                      {loadingAttachments.includes(post.id) ? 'Loading...' : 'Show files'}
+                    </button>
+                    {selectedFiles[post.id] && (
+                      <span className="max-w-full break-all text-xs text-muted-foreground">
+                        {selectedFiles[post.id]?.name}
+                      </span>
+                    )}
+                  </div>
+
+                  {(attachments[post.id] ?? []).length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      {(attachments[post.id] ?? []).map((attachment) => (
+                        <div
+                          key={attachment.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            {attachment.mimeType.startsWith('image/') ? (
+                              <Paperclip className="h-4 w-4 shrink-0 text-primary" />
+                            ) : (
+                              <FileText className="h-4 w-4 shrink-0 text-primary" />
+                            )}
+                            <span className="break-all text-sm">{attachment.originalName}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {(attachment.sizeBytes / 1024 / 1024).toFixed(2)} MB
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void downloadAttachment(attachment)}
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-primary hover:bg-muted"
+                            >
+                              <Download className="h-4 w-4" />
+                              Download
+                            </button>
+                            {post.userId === userId && (
+                              <button
+                                type="button"
+                                onClick={() => void deleteAttachment(attachment)}
+                                className="rounded-md px-2 py-1 text-sm font-semibold text-destructive hover:bg-destructive/10"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">

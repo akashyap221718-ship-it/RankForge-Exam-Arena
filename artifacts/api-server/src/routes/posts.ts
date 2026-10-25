@@ -6,6 +6,7 @@ import {
   insertPostCommentSchema,
   insertPostReportSchema,
   postsTable,
+  learnerProfilesTable,
   postLikesTable,
   postCommentsTable,
   postReportsTable,
@@ -53,6 +54,8 @@ router.get("/posts", async (req, res, next) => {
       .select({
         id: postsTable.id,
         userId: postsTable.userId,
+        authorName: learnerProfilesTable.fullName,
+        authorUsername: learnerProfilesTable.username,
         content: postsTable.content,
         createdAt: postsTable.createdAt,
         updatedAt: postsTable.updatedAt,
@@ -74,6 +77,10 @@ router.get("/posts", async (req, res, next) => {
         )`,
       })
       .from(postsTable)
+      .leftJoin(
+        learnerProfilesTable,
+        eq(learnerProfilesTable.userId, postsTable.userId),
+      )
       .orderBy(desc(postsTable.createdAt))
       .limit(50);
 

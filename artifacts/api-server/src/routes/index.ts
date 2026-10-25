@@ -5,6 +5,7 @@ import profileRouter from "./profile";
 import platformRouter from "./platform";
 import postsRouter from "./posts";
 import attachmentsRouter from "./attachments";
+import messagesRouter from "./messages";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(profileRouter);
 router.use(platformRouter);
 router.use(postsRouter);
 router.use(attachmentsRouter);
+router.use(messagesRouter);
 
 export default router;
