@@ -22,6 +22,7 @@ export const learnerProfilesTable = pgTable(
     learningGoals: text("learning_goals"),
     skillLevel: text("skill_level"),
     targetCompanies: text("target_companies").array().notNull().default([]),
+    profilePhotoKey: text("profile_photo_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   },

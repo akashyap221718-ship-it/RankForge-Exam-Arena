@@ -17,6 +17,9 @@ import LeaderboardPage from '@/pages/leaderboard';
 import SettingsPage from '@/pages/settings';
 import PostsPage from '@/pages/posts';
 import MessagesPage from '@/pages/messages';
+import PeoplePage from '@/pages/people';
+import PublicProfilePage from '@/pages/public-profile';
+import FeedbackPage from '@/pages/feedback';
 import CodingPage from '@/pages/coding';
 import EngineeringPage from '@/pages/engineering';
 import CodingProblemPage from '@/pages/coding-problem';
@@ -177,7 +180,7 @@ function Router() {
         <Route path="/posts">
           <ProtectedRoute><PostsPage /></ProtectedRoute>
         </Route>
-        <Route path="/messages">
+        <Route path="/people">\n          <ProtectedRoute><PeoplePage /></ProtectedRoute>\n        </Route>\n        <Route path="/profile/:username">\n          <ProtectedRoute><PublicProfilePage /></ProtectedRoute>\n        </Route>\n        <Route path="/feedback">\n          <ProtectedRoute><FeedbackPage /></ProtectedRoute>\n        </Route>\n        <Route path="/messages">
           <ProtectedRoute><MessagesPage /></ProtectedRoute>
         </Route>
         <Route path="/settings">

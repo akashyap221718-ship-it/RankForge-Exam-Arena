@@ -88,7 +88,9 @@ export function toProfileResponse(
     fullName: profile.fullName,
     username: profile.username,
     email: claimString(claims, "email"),
-    avatarUrl: claimString(claims, "imageUrl") || null,
+    avatarUrl: profile.profilePhotoKey && profile.username
+      ? `/api/people/profile/${encodeURIComponent(profile.username)}/photo`
+      : claimString(claims, "imageUrl") || null,
     phoneNumber: profile.phoneNumber,
     college: profile.college,
     course: profile.course,

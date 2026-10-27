@@ -71,7 +71,7 @@ const emptyForm: FormState = {
 const skillOptions = ['Problem solving', 'Data structures', 'Algorithms', 'System design', 'Database design', 'Communication', 'Aptitude'];
 const languageOptions = ['C++', 'Java', 'Python', 'JavaScript', 'TypeScript', 'Go', 'SQL', 'Rust'];
 const interestOptions = ['Competitive programming', 'Web development', 'Data science', 'Cybersecurity', 'Cloud engineering', 'Public policy', 'Research'];
-const companyOptions = ['Google', 'Microsoft', 'Amazon', 'Adobe', 'Atlassian', 'ISRO', 'DRDO', 'UPSC'];
+const companyOptions: string[] = [];
 const careerOptions = ['Software engineering', 'Civil services', 'Public sector technology', 'Research and higher studies', 'Product engineering'];
 const roleOptions = ['Backend engineer', 'Frontend engineer', 'Full-stack engineer', 'Data engineer', 'Government officer', 'Security analyst', 'Research engineer'];
 const levelOptions = ['Starting out', 'Building foundations', 'Interview ready', 'Advanced'];
@@ -110,7 +110,6 @@ export default function SettingsPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [initializedProfileKey, setInitializedProfileKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<'saved' | 'error' | null>(null);
-  const [target, setTarget] = useState('UPSC CSE');
   const [dailyGoal, setDailyGoal] = useState('45');
   const [notifications, setNotifications] = useState(true);
   const [compact, setCompact] = useState(false);
@@ -270,7 +269,7 @@ export default function SettingsPage() {
                 <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${completion}%` }} />
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-sidebar-accent p-3"><p className="font-mono-ui text-[10px] uppercase tracking-wider text-sidebar-foreground/50">Target</p><p className="mt-1 text-sm font-bold text-white">{target}</p></div>
+                <div className="rounded-xl bg-sidebar-accent p-3"><p className="font-mono-ui text-[10px] uppercase tracking-wider text-sidebar-foreground/50">Target</p><p className="mt-1 break-words text-sm font-bold text-white">{form.targetCompanies[0] || "Add your target below"}</p></div>
                 <div className="rounded-xl bg-sidebar-accent p-3"><p className="font-mono-ui text-[10px] uppercase tracking-wider text-sidebar-foreground/50">Focus</p><p className="mt-1 text-sm font-bold text-white">{dailyGoal} min</p></div>
               </div>
             </div>
@@ -278,8 +277,9 @@ export default function SettingsPage() {
 
           <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <SectionHeading icon={Target} eyebrow="Training rhythm" title="Set the pace." description="These room-level preferences stay close to your practice flow." compact />
-            <label className="mb-2 mt-6 block font-mono-ui text-[10px] uppercase tracking-wider text-muted-foreground" htmlFor="target-exam">Primary target</label>
-            <SelectField label="" value={target} options={['UPSC CSE', 'SSC CGL', 'GATE Computer Science', 'State PSC']} onChange={setTarget} testId="select-target-exam" />
+            <label className="mb-2 mt-6 block font-mono-ui text-[10px] uppercase tracking-wider text-muted-foreground" htmlFor="target-exam">Your targets</label>
+            <p className="mb-2 text-xs text-muted-foreground">Type any exam, company, role, or personal goal. Press Enter or click Add.</p>
+            <ChipGroup label="" value={form.targetCompanies} options={companyOptions} onChange={(value) => updateField('targetCompanies', value)} testPrefix="company" />
             <div className="mt-6 flex items-center gap-3">
               <input id="daily-goal" type="range" min="15" max="120" step="15" value={dailyGoal} onChange={(event) => setDailyGoal(event.target.value)} data-testid="input-daily-goal" className="w-full accent-[#e5b94b]" />
               <span data-testid="text-daily-goal" className="w-16 rounded-lg bg-muted px-2 py-2 text-center font-mono-ui text-xs">{dailyGoal} min</span>
