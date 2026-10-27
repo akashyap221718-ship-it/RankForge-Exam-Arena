@@ -1,3 +1,4 @@
+import { useAuth } from '@clerk/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -107,6 +108,13 @@ export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
   const profileQuery = useGetProfile({ query: { queryKey: getGetProfileQueryKey() } });
   const updateProfile = useUpdateProfile();
+  // PROFILE_PHOTO_SETTINGS_PATCH
+  const { getToken } = useAuth();
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState('');
+  const [photoUploading, setPhotoUploading] = useState(false);
+
   const [form, setForm] = useState<FormState>(emptyForm);
   const [initializedProfileKey, setInitializedProfileKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<'saved' | 'error' | null>(null);
@@ -130,6 +138,55 @@ export default function SettingsPage() {
   const updateField = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setFeedback(null);
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const uploadProfilePhoto = async () => {
+    if (!selectedPhoto) {
+      setPhotoStatus('Pehle ek photo select karo.');
+      return;
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(selectedPhoto.type)) {
+      setPhotoStatus('Sirf JPG, PNG ya WebP photo allowed hai.');
+      return;
+    }
+
+    if (selectedPhoto.size > 5 * 1024 * 1024) {
+      setPhotoStatus('Photo ka size 5 MB se kam hona chahiye.');
+      return;
+    }
+
+    setPhotoUploading(true);
+    setPhotoStatus('');
+
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Login session nahi mila. Dobara login karo.');
+
+      const body = new FormData();
+      body.append('file', selectedPhoto);
+
+      const response = await fetch('/api/profile/photo', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || `Upload failed (${response.status})`);
+      }
+
+      setPhotoStatus('Photo successfully upload ho gayi!');
+      setSelectedPhoto(null);
+      setPhotoPreview(null);
+      await queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+      await profileQuery.refetch();
+    } catch (error) {
+      setPhotoStatus(error instanceof Error ? error.message : 'Photo upload nahi ho payi.');
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
   const saveProfile = () => {
@@ -195,6 +252,52 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
+              <div className="sm:col-span-2 rounded-xl border border-border p-4" data-testid="section-profile-photo">
+                <p className="text-sm font-bold">Profile photo</p>
+                <p className="mt-1 text-xs text-muted-foreground">JPG, PNG ya WebP · maximum 5 MB</p>
+                <div className="mt-4 flex flex-wrap items-center gap-4">
+                  {photoPreview || profile.avatarUrl ? (
+                    <img
+                      src={photoPreview || profile.avatarUrl || ''}
+                      alt="Profile photo preview"
+                      className="h-20 w-20 rounded-full border border-border object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-20 w-20 place-items-center rounded-full bg-muted text-2xl font-bold">
+                      {initials(displayName)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      data-testid="input-profile-photo"
+                      className="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:font-semibold file:text-primary-foreground"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] ?? null;
+                        setSelectedPhoto(file);
+                        setPhotoStatus('');
+                        setPhotoPreview((previous) => {
+                          if (previous) URL.revokeObjectURL(previous);
+                          return file ? URL.createObjectURL(file) : null;
+                        });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void uploadProfilePhoto()}
+                      disabled={!selectedPhoto || photoUploading}
+                      data-testid="button-upload-profile-photo"
+                      className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {photoUploading ? 'Uploading...' : 'Upload photo'}
+                    </button>
+                    {photoStatus && (
+                      <p role="status" className="text-sm text-muted-foreground">{photoStatus}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
               <Field label="Full name" value={form.fullName} onChange={(value) => updateField('fullName', value)} placeholder="How should we call you?" testId="input-full-name" />
               <Field label="Username" value={form.username} onChange={(value) => updateField('username', value)} placeholder="Your public handle" prefix="@" testId="input-username" />
               <ReadOnlyField label="Email address" value={profile.email} icon={Mail} testId="text-profile-email" />
