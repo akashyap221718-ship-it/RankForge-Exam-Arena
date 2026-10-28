@@ -46,12 +46,33 @@ function AccountPanel({ mobile = false }: { mobile?: boolean }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(true);
   const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey(), staleTime: 30_000 } });
   const active = (href: string) => href === '/' ? location === '/' : location.startsWith(href);
 
   return (
     <div className="min-h-[100dvh] bg-background text-foreground">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col bg-sidebar text-sidebar-foreground lg:flex">
+      {!desktopOpen && (
+        <button
+          type="button"
+          onClick={() => setDesktopOpen(true)}
+          aria-label="Open navigation sidebar"
+          data-testid="button-open-desktop-sidebar"
+          className="fixed left-4 top-4 z-50 hidden rounded-xl border border-border bg-card p-3 text-foreground shadow-lg transition hover:bg-muted lg:block"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      )}
+      {desktopOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation sidebar"
+          onClick={() => setDesktopOpen(false)}
+          data-testid="button-close-desktop-sidebar"
+          className="fixed inset-0 z-30 hidden bg-black/40 lg:block"
+        />
+      )}
+      <aside className={`fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col bg-sidebar text-sidebar-foreground shadow-2xl transition-transform duration-300 ease-in-out lg:flex ${desktopOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-20 items-center gap-3 border-b border-sidebar-border px-7">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-foreground shadow-lg shadow-accent/10">
             <Shield className="h-5 w-5" strokeWidth={2.5} />
@@ -61,7 +82,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="font-mono-ui text-[9px] uppercase tracking-[.2em] text-sidebar-foreground/55">exam arena</div>
           </div>
         </div>
-        <div className="px-4 pt-8">
+        <div className="px-4 pt-3">
+          <Link href="/settings" data-testid="link-nav-settings" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-white">
+            <Settings2 className="h-[18px] w-[18px]" /> Settings
+          </Link>
+        </div>
+        <div className="px-4 pt-4">
           <p className="px-3 pb-3 font-mono-ui text-[10px] uppercase tracking-[.2em] text-sidebar-foreground/40">Training room</p>
           <nav className="space-y-1">
             {navItems.map(({ href, label, icon: Icon }) => (
@@ -94,9 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mt-3">
             <AccountPanel />
           </div>
-          <Link href="/settings" data-testid="link-nav-settings" className="mt-3 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-white">
-            <Settings2 className="h-[18px] w-[18px]" /> Settings
-          </Link>
+
         </div>
       </aside>
 
@@ -133,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="min-h-[100dvh] lg:pl-[252px]">
+      <main className="min-h-[100dvh] pl-0">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 lg:px-12 lg:py-10">{children}</div>
       </main>
     </div>
