@@ -107,11 +107,20 @@ router.get("/engineering/materials", async (req, res, next) => {
       )
       .orderBy(asc(engineeringBranchesTable.name), asc(engineeringSubjectsTable.name), asc(studyMaterialsTable.title));
 
-    const items = rows.map((row) => ({
-      ...row,
-      content: row.content ?? row.summary,
-      topics: [],
-    }));
+    const items = rows.map((row) => {
+      const topicSource = `${row.title} ${row.subject} ${row.summary}`;
+      const topics = [...new Set(
+        (topicSource.match(/[A-Za-z][A-Za-z0-9+#.-]{2,}/g) ?? [])
+          .map((topic) => topic.replace(/[.,;:]+$/, ""))
+          .filter((topic) => topic.length >= 4)
+      )].slice(0, 6);
+
+      return {
+        ...row,
+        content: row.content ?? row.summary,
+        topics,
+      };
+    });
 
     res.json(ListEngineeringMaterialsResponse.parse(items));
   } catch (error) {
