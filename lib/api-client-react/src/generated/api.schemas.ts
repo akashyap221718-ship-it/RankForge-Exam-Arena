@@ -302,6 +302,7 @@ export interface EngineeringMaterial {
   materialType: string;
   summary: string;
   topics: string[];
+  content?: string;
 }
 
 export interface InterviewRole {

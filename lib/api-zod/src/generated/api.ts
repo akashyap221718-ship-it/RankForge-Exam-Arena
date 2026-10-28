@@ -363,7 +363,8 @@ export const ListEngineeringMaterialsResponseItem = zod.object({
   "title": zod.string(),
   "materialType": zod.string(),
   "summary": zod.string(),
-  "topics": zod.array(zod.string())
+  "topics": zod.array(zod.string()),
+  "content": zod.string().optional()
 })
 export const ListEngineeringMaterialsResponse = zod.array(ListEngineeringMaterialsResponseItem)
 
