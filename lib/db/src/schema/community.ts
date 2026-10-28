@@ -11,6 +11,7 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { postsTable } from "./posts";
+import { learnerProfilesTable } from "./learner";
 
 // One like per user per post
 export const postLikesTable = pgTable(
@@ -177,3 +178,28 @@ export const postAttachmentsTable = pgTable(
 );
 
 export type PostAttachment = typeof postAttachmentsTable.$inferSelect;
+
+// User-to-user follow relationships
+export const followsTable = pgTable(
+  "follows",
+  {
+    id: serial("id").primaryKey(),
+    followerId: text("follower_id")
+      .notNull()
+      .references(() => learnerProfilesTable.userId, { onDelete: "cascade" }),
+    followingId: text("following_id")
+      .notNull()
+      .references(() => learnerProfilesTable.userId, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("follows_follower_following_unique").on(
+      table.followerId,
+      table.followingId,
+    ),
+    index("follows_follower_id_idx").on(table.followerId),
+    index("follows_following_id_idx").on(table.followingId),
+  ],
+);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { MessageCircle, Search, Send, RefreshCw, UserRound } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/AppShell";
@@ -150,24 +150,31 @@ export default function MessagesPage() {
     }
   }
 
-  // Load the signed-in user's conversation list when the page opens.
-  useState(() => {
+  // Load conversations once when the page mounts.
+  useEffect(() => {
+    let cancelled = false;
+
     void (async () => {
+      let signedInUserId = "";
+
       try {
         const token = await getToken();
         if (token) {
           const payload = JSON.parse(atob(token.split(".")[1]));
-          setCurrentUserId(String(payload.sub || ""));
+          signedInUserId = String(payload.sub || "");
+          if (!cancelled) setCurrentUserId(signedInUserId);
         }
       } catch {
         // The API remains responsible for authenticating requests.
       }
+
+      if (cancelled) return;
       await loadConversations();
 
-      // If the page was opened from a community post, start a chat with its author.
+      // If opened from a community post, start a chat with its author.
       const params = new URLSearchParams(window.location.search);
       const targetUserId = params.get("userId");
-      if (targetUserId && targetUserId !== currentUserId) {
+      if (targetUserId && targetUserId !== signedInUserId && !cancelled) {
         const targetUser: ChatUser = {
           userId: targetUserId,
           fullName: params.get("name"),
@@ -176,7 +183,11 @@ export default function MessagesPage() {
         await openConversation(targetUser);
       }
     })();
-  });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <AppShell>
