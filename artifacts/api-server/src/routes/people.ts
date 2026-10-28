@@ -85,9 +85,8 @@ router.get("/people/profile/:username", async (req, res, next) => {
 
     const profile = rows[0];
     const followInfo = await getFollowInfo(requesterId, profile.userId);
-    const { userId: _privateUserId, ...publicProfile } = profile;
-
-    res.json({ ...publicProfile, ...followInfo });
+    // The authenticated messaging client needs the target user's ID.
+    res.json({ ...profile, ...followInfo });
   } catch (error) {
     next(error);
   }
